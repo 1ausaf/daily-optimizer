@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Optimizer" />
+  <title>Daily Optimizer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #050507;
+      --bg2:     #07090C;
+      --bg3:     #0D1117;
+      --border:  #111827;
+      --border2: #1E293B;
+      --text:    #CBD5E1;
+      --muted:   #374151;
+      --dim:     #1E293B;
+      --gold:    #F59E0B;
+      --pink:    #EC4899;
+      --green:   #10B981;
+      --red:     #EF4444;
+      --purple:  #8B5CF6;
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+    html, body {
+      height: 100%; background: var(--bg);
+      color: var(--text); overflow: hidden;
+      font-family: 'Space Mono', monospace;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #root { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; background: var(--bg); }
+
+    /* HEADER */
+    .header {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px 10px;
+      padding-top: calc(12px + var(--safe-top));
+      flex-shrink: 0;
+    }
+    .header-eyebrow { font-size: 8px; color: var(--gold); letter-spacing: 3px; margin-bottom: 2px; }
+    .header-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 900; color: #F8FAFC; letter-spacing: -0.5px; }
+    .header-title span { color: var(--gold); }
+    .day-strip { display: flex; gap: 3px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .day-strip::-webkit-scrollbar { display: none; }
+    .day-btn {
+      flex-shrink: 0; padding: 5px 9px; font-size: 10px; font-family: 'Space Mono', monospace;
+      border: 1px solid var(--border2); background: transparent; color: var(--muted);
+      cursor: pointer; letter-spacing: 1px; position: relative; transition: all 0.15s;
+    }
+    .day-btn.active { background: var(--gold); border-color: var(--gold); color: #000; font-weight: 700; }
+    .day-btn .dot { position: absolute; top: 3px; right: 3px; width: 3px; height: 3px; border-radius: 50%; background: var(--gold); }
+
+    /* TABS */
+    .tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .tab-btn {
+      flex: 1; padding: 11px 4px; font-size: 10px; font-family: 'Space Mono', monospace;
+      letter-spacing: 1px; border: none; background: transparent; color: var(--muted);
+      border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.15s;
+    }
+    .tab-btn.active { background: var(--bg3); color: var(--gold); border-bottom-color: var(--gold); }
+
+    /* SCROLLABLE CONTENT */
+    .content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .content.hidden { display: none; }
+
+    /* CONTROLS */
+    .controls-inner { padding: 14px 14px 120px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .section-title { font-size: 9px; letter-spacing: 3px; }
+    .section-action { background: none; border: none; font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 1px; cursor: pointer; }
+    .section-extra { font-size: 10px; margin-left: 8px; }
+
+    .class-block {
+      display: flex; gap: 10px; align-items: center;
+      padding: 9px 12px; margin-bottom: 5px;
+      background: var(--bg3);
+    }
+    .class-block .class-info { flex: 1; }
+    .class-block .class-name { font-size: 12px; color: #E2E8F0; font-weight: 700; }
+    .class-block .class-time { font-size: 10px; color: #475569; margin-top: 2px; }
+    .class-icon { font-size: 14px; }
+
+    .prayer-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .prayer-pill { padding: 5px 10px; background: #1A0A1A; border: 1px solid #EC489988; font-size: 11px; color: var(--pink); }
+    .prayer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .prayer-edit-box { background: var(--bg3); border: 1px solid #2D1B2D; padding: 8px 10px; }
+    .prayer-label { font-size: 9px; color: var(--pink); margin-bottom: 3px; letter-spacing: 2px; }
+    .prayer-input { background: transparent; border: none; color: #F8FAFC; font-family: 'Space Mono', monospace; font-size: 13px; outline: none; width: 100%; color-scheme: dark; }
+
+    .slider-row { margin-bottom: 20px; }
+    .slider-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .slider-label { font-size: 12px; font-weight: 700; }
+    .slider-badge { font-size: 8px; color: var(--gold); letter-spacing: 1px; margin-left: 5px; }
+    .slider-note { font-size: 9px; color: var(--muted); margin-top: 2px; }
+    .slider-val { font-size: 18px; font-weight: 700; min-width: 44px; text-align: right; font-family: 'Syne', sans-serif; }
+    .track { height: 4px; background: var(--bg3); margin-bottom: 4px; position: relative; }
+    .track-fill { position: absolute; left: 0; top: 0; height: 100%; transition: width 0.15s; }
+    input[type=range] { width: 100%; height: 4px; cursor: pointer; background: transparent; -webkit-appearance: none; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; border: 2px solid var(--bg); }
+    input[type=range]::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+    .range-labels { display: flex; justify-content: space-between; }
+    .range-label { font-size: 8px; color: var(--dim); }
+
+    .gen-btn {
+      width: 100%; padding: 18px; background: linear-gradient(135deg, #F59E0B, #B45309);
+      border: none; color: #000; font-size: 13px; font-weight: 700;
+      font-family: 'Space Mono', monospace; letter-spacing: 3px; cursor: pointer;
+      margin-top: 8px;
+    }
+
+    /* SCHEDULE */
+    .stats-bar { display: grid; grid-template-columns: repeat(3,1fr); border-bottom: 1px solid var(--border); }
+    .stat-cell { text-align: center; padding: 14px 4px; border-right: 1px solid var(--border); }
+    .stat-val { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 900; }
+    .stat-label { font-size: 8px; color: var(--muted); letter-spacing: 2px; margin-top: 3px; }
+    .cat-pills { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 5px; }
+    .cat-pill { padding: 3px 8px; font-size: 9px; }
+
+    .block-row { display: flex; border-bottom: 1px solid #0A0C0F; }
+    .block-time { width: 52px; flex-shrink: 0; padding: 10px 6px 4px; background: var(--bg2); border-right: 2px solid var(--bg3); display: flex; flex-direction: column; align-items: flex-end; }
+    .block-start { font-size: 11px; color: #4B5563; font-weight: 700; }
+    .block-end   { font-size: 8px; color: #1F2937; margin-top: 2px; }
+    .block-dur   { font-size: 8px; color: #1F2937; margin-top: 2px; }
+    .block-strip { width: 3px; flex-shrink: 0; }
+    .block-content { flex: 1; padding: 10px 12px; }
+    .block-main { display: flex; align-items: center; gap: 7px; }
+    .block-icon { font-size: 12px; flex-shrink: 0; }
+    .block-label { font-size: 12px; }
+    .block-note  { font-size: 10px; color: #2D3748; margin-top: 4px; padding-left: 19px; line-height: 1.4; }
+
+    .fab {
+      position: fixed; bottom: 20px; right: 16px;
+      padding: 12px 18px; background: var(--bg3); border: 1px solid var(--gold);
+      color: var(--gold); font-size: 10px; font-family: 'Space Mono', monospace;
+      letter-spacing: 2px; cursor: pointer; box-shadow: 0 4px 20px #000c;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .empty-state { text-align: center; padding: 60px 16px; color: var(--dim); }
+    .empty-icon { font-size: 48px; }
+    .empty-text { margin-top: 12px; font-size: 11px; letter-spacing: 2px; }
+
+    .section-mb { margin-bottom: 22px; }
+
+    @keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    .fade-up { animation: fadeUp 0.2s ease both; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+// ─── DATA ──────────────────────────────────────────────────────────────────
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+const toMin = s => { const [h,m] = s.split(":").map(Number); return h*60+m; };
+const toStr = m => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+
+const CLASSES = {
+  Monday:[
+    {start:660,end:720,label:"MATH 1014 — Lecture",cat:"calculus",room:"LAS A"},
+    {start:720,end:780,label:"PHYS 1801 — Lecture",cat:"physics",room:"LAB A"},
+    {start:780,end:840,label:"EECS 1021 — Blended",cat:"eecs",room:"Vyl C"},
+    {start:840,end:900,label:"TRON 1000 — Lecture",cat:"tron",room:"BRG 313"},
+    {start:1080,end:1200,label:"TRON 1000 — Lab",cat:"tron",room:"BRG 217"},
+  ],
+  Tuesday:[
+    {start:720,end:780,label:"PHYS 1801 — Tutorial",cat:"physics",room:"CLH L"},
+    {start:780,end:840,label:"ENG 1102 — Tutorial",cat:"reneng",room:"BRG 211"},
+  ],
+  Wednesday:[
+    {start:660,end:720,label:"MATH 1014 — Lecture",cat:"calculus",room:"LAS A"},
+    {start:780,end:840,label:"EECS 1021 — Blended",cat:"eecs",room:"Vyl C"},
+    {start:840,end:900,label:"TRON 1000 — Lecture",cat:"tron",room:"BRG 313"},
+  ],
+  Thursday:[
+    {start:600,end:660,label:"ENG 1102 — Blended",cat:"reneng",room:"CLH F"},
+    {start:1080,end:1260,label:"EECS 1021 — Lab",cat:"eecs",room:"R.S130"},
+  ],
+  Friday:[
+    {start:660,end:720,label:"MATH 1014 — Lecture",cat:"calculus",room:""},
+    {start:720,end:780,label:"PHYS 1801 — Lecture",cat:"physics",room:"ACW 109"},
+    {start:840,end:900,label:"TRON 1000 — Lecture",cat:"tron",room:"BRG 313"},
+    {start:1080,end:1200,label:"PHYS 1801 — Lab",cat:"physics",room:"Lab 05"},
+  ],
+  Saturday:[],Sunday:[],
+};
+
+const CAT = {
+  calculus: {color:"#F59E0B",icon:"∫"},
+  physics:  {color:"#EF4444",icon:"⚛"},
+  eecs:     {color:"#8B5CF6",icon:"⟨⟩"},
+  tron:     {color:"#10B981",icon:"⚙"},
+  reneng:   {color:"#3B82F6",icon:"📐"},
+  prayer:   {color:"#EC4899",icon:"☪"},
+  gym:      {color:"#F97316",icon:"💪"},
+  meal:     {color:"#14B8A6",icon:"🍽"},
+  commute:  {color:"#64748B",icon:"🚌"},
+  community:{color:"#A78BFA",icon:"🤝"},
+  content:  {color:"#FBBF24",icon:"🎬"},
+  projects: {color:"#34D399",icon:"🤖"},
+  recovery: {color:"#94A3B8",icon:"😌"},
+  routine:  {color:"#475569",icon:"🌅"},
+};
+
+const SLIDERS = [
+  {key:"calculus", label:"Calculus Study",    max:4, heavy:true,  note:"50+10 Pomodoro — problem sets & proofs"},
+  {key:"physics",  label:"Physics Study",     max:4, heavy:true,  note:"Derivations, problems, concept review"},
+  {key:"eecs",     label:"EECS Study",        max:4, heavy:true,  note:"Coding exercises + circuit analysis"},
+  {key:"tron",     label:"TRON Study",        max:2, heavy:false, note:"Notes review & readings"},
+  {key:"reneng",   label:"RenEng Study",      max:2, heavy:false, note:"Writing + review"},
+  {key:"community",label:"Community Work",    max:3, heavy:false, note:"Muslim community commitments"},
+  {key:"content",  label:"Content Creation",  max:2, heavy:false, note:"YouTube filming / editing / IG posts"},
+  {key:"projects", label:"Robotics Projects", max:3, heavy:false, note:"Personal mechatronics builds — deep work"},
+  {key:"recovery", label:"Rest & Recovery",   max:2, heavy:false, note:"Decompression — reading, walk, no screens"},
+];
+
+const DEF_SLIDERS = {calculus:1.5,physics:1.5,eecs:1.5,tron:0.5,reneng:0.5,community:0,content:0,projects:1,recovery:0.5};
+const DEF_PRAYERS = {Fajr:"06:10",Dhuhr:"12:30",Asr:"15:15",Maghrib:"17:50",Isha:"19:30"};
+
+// ─── SCHEDULER ─────────────────────────────────────────────────────────────
+function buildSchedule(day, sliders, prayers) {
+  const tl = new Array(1440).fill(false);
+  const blocks = [];
+
+  function isFree(s,e){ if(s<0||e>1440||s>=e)return false; for(let i=s;i<e;i++)if(tl[i])return false; return true; }
+  function occupy(s,e){ for(let i=s;i<e;i++)tl[i]=true; }
+  function place(s,e,label,cat,note=""){ if(!isFree(s,e))return false; occupy(s,e); blocks.push({start:s,end:e,label,cat,note}); return true; }
+  function placeFlex(t,dur,label,cat,note="",tol=45){
+    for(let o=0;o<=tol;o+=5){
+      if(place(t+o,t+o+dur,label,cat,note))return true;
+      if(o>0&&place(t-o,t-o+dur,label,cat,note))return true;
+    }
+    return false;
+  }
+  function freeWins(lo,hi,min){ const w=[]; let i=lo; while(i<hi){ if(!tl[i]){let j=i;while(j<hi&&!tl[j])j++;if(j-i>=min)w.push({s:i,e:j});i=j;}else i++;} return w; }
+
+  const cls = CLASSES[day]||[];
+  const isFri = day==="Friday";
+  const dayCls = cls.filter(c=>c.start<1020);
+  const eveCls = cls.filter(c=>c.start>=1020);
+  const firstDay = dayCls.length?Math.min(...dayCls.map(c=>c.start)):9999;
+  const lastDay  = dayCls.length?Math.max(...dayCls.map(c=>c.end)):0;
+  const firstEve = eveCls.length?Math.min(...eveCls.map(c=>c.start)):9999;
+  const lastEve  = eveCls.length?Math.max(...eveCls.map(c=>c.end)):0;
+
+  const fajrT  = toMin(prayers.Fajr);
+  const dhuhrT = toMin(prayers.Dhuhr);
+  const asrT   = toMin(prayers.Asr);
+  const maghT  = toMin(prayers.Maghrib);
+  const ishaT  = toMin(prayers.Isha);
+
+  // Fixed anchors
+  place(300,310,"Wake Up — Wudu & Water","routine","No phone. Intention first.");
+  if(fajrT>320) place(315,fajrT,"Quran / Morning Intentions","routine","Set your niyyah for the day");
+  place(fajrT,fajrT+20,"Fajr Prayer","prayer");
+
+  const gymS = fajrT+20;
+  place(gymS,gymS+60,"Gym — Weight Training","gym","Heavy compounds. Log every set.");
+  place(gymS+60,gymS+80,"Shower + Get Ready","routine");
+
+  const bfS=gymS+80, bfE=gymS+100;
+  place(bfS,bfE,"Breakfast","meal","High protein — eggs, oats, shake");
+
+  let campusFrom=9999, campusUntil=0;
+
+  if(dayCls.length){
+    const dep=firstDay-50;
+    if(dep>bfE&&isFree(dep,firstDay-5)){
+      place(dep,firstDay-5,"Commute → York U (TTC)","commute","Review notes or recordings");
+      place(firstDay-5,firstDay,"Arrive — Setup","routine");
+    } else {
+      placeFlex(Math.max(bfE,dep),45,"Commute → York U (TTC)","commute","Review notes on the go",20);
+    }
+    campusFrom=firstDay; campusUntil=lastDay;
+  }
+
+  dayCls.forEach(c=>{ place(c.start,c.end,c.label,c.cat,c.room); });
+
+  if(isFri){ placeFlex(toMin("12:15"),50,"Jummah Prayer — Mosque","prayer","Leave campus early. Best rows fill fast.",20); }
+  else { placeFlex(dhuhrT,20,"Dhuhr Prayer","prayer","",60); }
+
+  placeFlex(toMin("13:00"),30,"Lunch","meal","Real meal — step away from desk",75);
+  placeFlex(asrT,20,"Asr Prayer","prayer","",90);
+
+  if(dayCls.length&&!eveCls.length){
+    placeFlex(lastDay+5,45,"Commute ← Home (TTC)","commute","Decompress — music or podcast",20);
+    campusUntil=lastDay;
+  } else if(dayCls.length&&eveCls.length){
+    campusUntil=lastEve;
+  }
+  if(!dayCls.length&&eveCls.length){
+    placeFlex(firstEve-50,45,"Commute → York U (TTC)","commute","Review notes on the way");
+    campusFrom=firstEve; campusUntil=lastEve;
+  }
+
+  eveCls.forEach(c=>{ place(c.start,c.end,c.label,c.cat,c.room); });
+  if(eveCls.length) placeFlex(lastEve+5,45,"Commute ← Home (TTC)","commute","Decompress — you earned it",20);
+
+  placeFlex(maghT,20,"Maghrib Prayer","prayer","",90);
+  placeFlex(toMin("19:00"),30,"Dinner","meal","Sit down. No phone. Intentional.",90);
+  placeFlex(ishaT,20,"Isha Prayer","prayer","",90);
+  place(1410,1440,"Wind Down — Journal / Read","routine","Reflect on wins. Plan tomorrow.");
+
+  // Optional task queue
+  const studyKeys=["calculus","physics","eecs","tron","reneng"];
+  const eveKeys=["community","content","projects","recovery"];
+  const Q=[];
+
+  studyKeys.forEach(key=>{
+    const hrs=sliders[key]||0; if(!hrs)return;
+    const cfg=SLIDERS.find(s=>s.key===key);
+    const bDur=cfg.heavy?60:50; const sLen=cfg.heavy?50:40;
+    let rem=hrs*60; let n=1;
+    while(rem>0){
+      Q.push({dur:Math.min(bDur,rem+(bDur-sLen)),label:`${cfg.label.replace(" Study","")} Study${hrs*60>bDur?" #"+n:""}`,cat:key,note:cfg.note,phase:"study",pri:cfg.heavy?1:2});
+      rem-=sLen; n++;
+    }
+  });
+
+  eveKeys.forEach(key=>{
+    const hrs=sliders[key]||0; if(!hrs)return;
+    const cfg=SLIDERS.find(s=>s.key===key);
+    let rem=hrs*60; let n=1;
+    while(rem>=20){
+      Q.push({dur:Math.min(60,rem),label:`${cfg.label}${hrs>1?" — Part "+n:""}`,cat:key,note:cfg.note,phase:"evening",pri:3});
+      rem-=60; n++;
+    }
+  });
+
+  Q.sort((a,b)=>a.pri-b.pri);
+
+  const studyWins=[
+    {lo:bfE,hi:Math.max(bfE,firstDay-55)},
+    {lo:campusFrom,hi:campusUntil},
+    {lo:toMin("20:00"),hi:1410},
+  ].filter(w=>w.hi>w.lo);
+  const eveWins=[{lo:toMin("20:00"),hi:1410}];
+
+  Q.forEach(t=>{
+    const wins=t.phase==="evening"?eveWins:studyWins;
+    let placed=false;
+    for(const w of wins){
+      for(const s of freeWins(w.lo,w.hi,t.dur)){
+        if(place(s.s,s.s+t.dur,t.label,t.cat,t.note)){placed=true;break;}
+      }
+      if(placed)break;
+    }
+    if(!placed){
+      for(const s of freeWins(300,1410,t.dur)){
+        if(place(s.s,s.s+t.dur,t.label,t.cat,t.note))break;
+      }
+    }
+  });
+
+  // Fill gaps
+  freeWins(300,1410,15).forEach(g=>{
+    const dur=g.e-g.s;
+    place(g.s,g.e,dur>=45?"Free Time / Steps / Buffer":"Buffer","routine",dur>=45?"Walk, hit 10k steps, review flashcards":"Transition — keep moving");
+  });
+
+  blocks.sort((a,b)=>a.start-b.start);
+  const studyMin=blocks.filter(b=>studyKeys.includes(b.cat)).reduce((s,b)=>s+b.end-b.start,0);
+  const stats={};
+  blocks.forEach(b=>{stats[b.cat]=(stats[b.cat]||0)+(b.end-b.start);});
+  return {blocks,studyHours:(studyMin/60).toFixed(1),stats};
+}
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+const state = {
+  day: DAYS[new Date().getDay()],
+  sliders: {...DEF_SLIDERS},
+  prayers: {...DEF_PRAYERS},
+  tab: "controls",
+  editPrayer: false,
+  result: null,
+};
+
+function setState(patch){ Object.assign(state,patch); render(); }
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────
+const h = (tag,attrs={},children=[])=>{
+  const el = document.createElement(tag);
+  Object.entries(attrs).forEach(([k,v])=>{
+    if(k==="style"&&typeof v==="object") Object.assign(el.style,v);
+    else if(k.startsWith("on")) el.addEventListener(k.slice(2).toLowerCase(),v);
+    else el.setAttribute(k,v);
+  });
+  children.forEach(c=>{ if(c==null)return; el.appendChild(typeof c==="string"?document.createTextNode(c):c); });
+  return el;
+};
+
+// ─── RENDER ────────────────────────────────────────────────────────────────
+function render(){
+  const root = document.getElementById("root");
+  root.innerHTML="";
+
+  // HEADER
+  const header = h("div",{class:"header"},[
+    h("div",{class:"header-eyebrow"},["MECHATRONICS ENG × YORK UNIVERSITY"]),
+    h("div",{class:"header-title"},["DAILY OPTIMIZER ",h("span",{},["_"])]),
+    buildDayStrip(),
+  ]);
+  root.appendChild(header);
+
+  // TABS
+  const tabs = h("div",{class:"tabs"},[
+    buildTabBtn("controls","⚙ Configure"),
+    buildTabBtn("schedule",`📋 Schedule${state.result?" ("+state.result.blocks.length+")":""}`),
+  ]);
+  root.appendChild(tabs);
+
+  // CONTROLS
+  const controls = h("div",{class:"content"+(state.tab==="schedule"?" hidden":""),id:"controls-panel"},[
+    h("div",{class:"controls-inner"},[
+      buildClassSection(),
+      buildPrayerSection(),
+      buildSliderSection(),
+      buildGenBtn(),
+    ])
+  ]);
+  root.appendChild(controls);
+
+  // SCHEDULE
+  const schedule = h("div",{class:"content"+(state.tab==="controls"?" hidden":""),id:"schedule-panel"},[
+    state.result ? buildScheduleView() : h("div",{class:"empty-state"},[h("div",{class:"empty-icon"},["⚙"]),h("div",{class:"empty-text"},["CONFIGURE YOUR DAY FIRST"])])
+  ]);
+  root.appendChild(schedule);
+
+  // FAB on schedule
+  if(state.tab==="schedule"){
+    const fab = h("button",{class:"fab",onClick:()=>setState({tab:"controls"})},["← ADJUST SLIDERS"]);
+    root.appendChild(fab);
+  }
+}
+
+function buildTabBtn(id,label){
+  const btn = h("button",{class:"tab-btn"+(state.tab===id?" active":""),onClick:()=>setState({tab:id})},[label]);
+  return btn;
+}
+
+function buildDayStrip(){
+  const strip = h("div",{class:"day-strip"});
+  DAYS.forEach(d=>{
+    const hasCls=(CLASSES[d]||[]).length>0;
+    const active=d===state.day;
+    const btn = h("button",{class:"day-btn"+(active?" active":""),onClick:()=>{ state.day=d; state.result=null; render(); }},[d.slice(0,3).toUpperCase()]);
+    if(hasCls&&!active){ btn.appendChild(h("span",{class:"dot"},[])); }
+    strip.appendChild(btn);
+  });
+  return strip;
+}
+
+function buildClassSection(){
+  const cls = CLASSES[state.day]||[];
+  const wrap = h("div",{class:"section-mb"});
+  wrap.appendChild(h("div",{class:"section-header"},[h("div",{class:"section-title",style:{color:"#F59E0B"}},["◆ TODAY'S CLASSES"])]));
+  if(!cls.length){
+    wrap.appendChild(h("div",{style:{color:"#374151",fontSize:"12px",fontStyle:"italic",padding:"8px 0"}},["No classes — full optimization day ✓"]));
+  } else {
+    cls.forEach((c,i)=>{
+      const col=CAT[c.cat]?.color||"#555";
+      const row=h("div",{class:"class-block fade-up",style:{borderLeft:`3px solid ${col}`,animationDelay:i*0.04+"s"}},[
+        h("div",{class:"class-info"},[
+          h("div",{class:"class-name"},[c.label]),
+          h("div",{class:"class-time"},[`${toStr(c.start)} – ${toStr(c.end)}${c.room?" · "+c.room:""}`]),
+        ]),
+        h("span",{class:"class-icon"},[CAT[c.cat]?.icon||""]),
+      ]);
+      wrap.appendChild(row);
+    });
+  }
+  return wrap;
+}
+
+function buildPrayerSection(){
+  const wrap = h("div",{class:"section-mb"});
+  const editBtn = h("button",{class:"section-action",style:{color:"var(--pink)"},onClick:()=>setState({editPrayer:!state.editPrayer})},[state.editPrayer?"DONE ✓":"EDIT"]);
+  wrap.appendChild(h("div",{class:"section-header"},[h("div",{class:"section-title",style:{color:"var(--pink)"}},["◆ PRAYER TIMES"]),editBtn]));
+
+  if(!state.editPrayer){
+    const pills=h("div",{class:"prayer-pills"});
+    Object.entries(state.prayers).forEach(([n,t])=>{
+      pills.appendChild(h("div",{class:"prayer-pill"},[`${n} ${t}`]));
+    });
+    wrap.appendChild(pills);
+  } else {
+    const grid=h("div",{class:"prayer-grid"});
+    Object.entries(state.prayers).forEach(([n,t])=>{
+      const inp=h("input",{type:"time",class:"prayer-input",value:t});
+      inp.addEventListener("change",e=>{
+        state.prayers[n]=e.target.value;
+        state.result=null;
+      });
+      grid.appendChild(h("div",{class:"prayer-edit-box"},[
+        h("div",{class:"prayer-label"},[n.toUpperCase()]),
+        inp,
+      ]));
+    });
+    wrap.appendChild(grid);
+  }
+  return wrap;
+}
+
+function buildSliderSection(){
+  const total=SLIDERS.reduce((s,c)=>s+(state.sliders[c.key]||0),0);
+  const over=total>10;
+  const wrap=h("div",{class:"section-mb"});
+  const extra=h("span",{class:"section-extra",style:{color:over?"#EF4444":"#10B981"}},[`${total.toFixed(1)}h ${over?"⚠ heavy":"✓"}`]);
+  wrap.appendChild(h("div",{class:"section-header"},[
+    h("div",{style:{display:"flex",alignItems:"center"}},[h("div",{class:"section-title",style:{color:"#F59E0B"}},["◆ TODAY'S LOAD"]),extra])
+  ]));
+
+  SLIDERS.forEach(cfg=>{
+    const val=state.sliders[cfg.key]||0;
+    const col=CAT[cfg.key]?.color||"#F59E0B";
+    const pct=val/cfg.max;
+
+    const rangeInput=h("input",{type:"range",min:"0",max:String(cfg.max),step:"0.5",value:String(val)});
+    rangeInput.style.accentColor=col;
+    rangeInput.style.opacity=val===0?"0.2":"1";
+    rangeInput.addEventListener("input",e=>{
+      state.sliders[cfg.key]=parseFloat(e.target.value);
+      state.result=null;
+      render();
+    });
+
+    const track=h("div",{class:"track"},[h("div",{class:"track-fill",style:{width:`${pct*100}%`,background:`linear-gradient(90deg,${col}88,${col})`}})]);
+
+    const row=h("div",{class:"slider-row"},[
+      h("div",{class:"slider-top"},[
+        h("div",{},[
+          h("span",{class:"slider-label",style:{color:val===0?"#2D3748":col}},[`${CAT[cfg.key]?.icon||""} ${cfg.label}`]),
+          cfg.heavy?h("span",{class:"slider-badge"},["★ PRIORITY"]):null,
+          h("div",{class:"slider-note"},[cfg.note]),
+        ]),
+        h("div",{class:"slider-val",style:{color:val===0?"#1E293B":col}},[val===0?"OFF":`${val}h`]),
+      ]),
+      track,
+      rangeInput,
+      h("div",{class:"range-labels"},[h("span",{class:"range-label"},["0"]),h("span",{class:"range-label"},[`${cfg.max}h`])]),
+    ]);
+    wrap.appendChild(row);
+  });
+  return wrap;
+}
+
+function buildGenBtn(){
+  const btn=h("button",{class:"gen-btn",onClick:()=>{
+    state.result=buildSchedule(state.day,state.sliders,state.prayers);
+    setState({tab:"schedule"});
+  }},[`⚡ BUILD MY ${state.day.toUpperCase()}`]);
+  return btn;
+}
+
+function buildScheduleView(){
+  const r=state.result;
+  const studyKeys=["calculus","physics","eecs","tron","reneng"];
+  const frag=document.createDocumentFragment();
+
+  // Stats bar
+  const statsBar=h("div",{class:"stats-bar"},[
+    h("div",{class:"stat-cell"},[h("div",{class:"stat-val",style:{color:"#F59E0B"}},[`${r.studyHours}h`]),h("div",{class:"stat-label"},["STUDY"])]),
+    h("div",{class:"stat-cell"},[h("div",{class:"stat-val",style:{color:"#10B981"}},[String(r.blocks.length)]),h("div",{class:"stat-label"},["BLOCKS"])]),
+    h("div",{class:"stat-cell"},[h("div",{class:"stat-val",style:{color:"#8B5CF6"}},["19h"]),h("div",{class:"stat-label"},["5AM→MID"])]),
+  ]);
+  frag.appendChild(statsBar);
+
+  // Category pills
+  const pills=h("div",{class:"cat-pills"});
+  Object.entries(r.stats).sort((a,b)=>b[1]-a[1]).filter(([,v])=>v>=15).forEach(([cat,min])=>{
+    const col=CAT[cat]?.color||"#555";
+    pills.appendChild(h("div",{class:"cat-pill",style:{background:`${col}15`,border:`1px solid ${col}40`,color:col}},[`${CAT[cat]?.icon||""} ${Math.round(min/60*10)/10}h`]));
+  });
+  frag.appendChild(pills);
+
+  // Blocks
+  r.blocks.forEach((b,i)=>{
+    const col=CAT[b.cat]?.color||"#555";
+    const isPrayer=b.cat==="prayer";
+    const isClass=studyKeys.includes(b.cat)||["tron","reneng","calculus","physics","eecs"].includes(b.cat);
+    const dur=b.end-b.start;
+    const minH=Math.max(dur*0.65,48);
+
+    const row=h("div",{class:"block-row",style:{minHeight:minH+"px",animationDelay:Math.min(i*0.012,0.25)+"s"}},[
+      h("div",{class:"block-time"},[
+        h("div",{class:"block-start"},[toStr(b.start)]),
+        h("div",{class:"block-end"},[`→${toStr(b.end)}`]),
+        h("div",{class:"block-dur"},[`${dur}m`]),
+      ]),
+      h("div",{class:"block-strip",style:{background:`linear-gradient(to bottom,${col},${col}44)`}}),
+      h("div",{class:"block-content",style:{background:isPrayer?`${col}12`:isClass?`${col}08`:"transparent"}},[
+        h("div",{class:"block-main"},[
+          h("span",{class:"block-icon"},[CAT[b.cat]?.icon||""]),
+          h("span",{class:"block-label",style:{color:isPrayer?col:isClass?col:"#94A3B8",fontWeight:(isPrayer||isClass)?"700":"400"}},[b.label]),
+        ]),
+        b.note?h("div",{class:"block-note"},[b.note]):null,
+      ]),
+    ]);
+    frag.appendChild(row);
+  });
+
+  const wrap=document.createElement("div");
+  wrap.appendChild(frag);
+  return wrap;
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────
+state.result = buildSchedule(state.day, state.sliders, state.prayers);
+render();
+</script>
+</body>
+</html>
